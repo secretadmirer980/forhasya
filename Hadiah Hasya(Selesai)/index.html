@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kartu Ucapan Interaktif 🎉</title>
+  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="Kartu ucapan ulang tahun interaktif – satu file HTML." />
+  <style>
+    :root{
+      --bg1:#0f172a; /* slate-900 */
+      --bg2:#1e293b; /* slate-800 */
+      --accent:#22c55e; /* green-500 */
+      --accent-2:#a7f3d0; /* green-200 */
+      --text:#e5e7eb; /* gray-200 */
+      --muted:#94a3b8; /* slate-400 */
+      --glass: rgba(255,255,255,.08);
+      --glass-stroke: rgba(255,255,255,.18);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text); background:
+        radial-gradient(70vmax 70vmax at 10% 10%, #0ea5e9 3%, transparent 30%),
+        radial-gradient(60vmax 60vmax at 90% 20%, #22c55e 3%, transparent 30%),
+        radial-gradient(70vmax 70vmax at 10% 90%, #f59e0b 3%, transparent 30%),
+        linear-gradient(160deg,var(--bg1),var(--bg2));
+      overflow:hidden;
+    }
+
+    .btn-accent a {
+      text-decoration: none;
+      color: white;
+    }
+
+    /* subtle animated gradient fog */
+    body::before, body::after{
+      content:""; position:fixed; inset:-40vmax; pointer-events:none;
+      background: radial-gradient(closest-side,#22c55e22,#0000), radial-gradient(closest-side,#0ea5e922,#0000);
+      animation:fog 26s linear infinite;
+      filter: blur(40px); opacity:.6;
+    }
+    body::after{ animation-duration: 33s; animation-direction: reverse; opacity:.5; }
+    @keyframes fog{ to{ transform: translate3d(10vmax,-6vmax,0) rotate(30deg);} }
+
+    .wrap{
+      position:relative; min-height:100dvh; display:grid; place-items:center; padding:24px;
+    }
+
+    .card{
+      width:min(720px, 92vw); padding:28px 24px; border-radius:24px; background:var(--glass);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border:1px solid var(--glass-stroke); box-shadow: 0 10px 40px #0005;
+    }
+
+    .heading{ display:flex; align-items:center; justify-content:center; gap:12px; margin:8px 0 16px; }
+    .badge{ font-size:14px; padding:6px 10px; border-radius:999px; background:#0008; border:1px solid var(--glass-stroke); color:var(--accent-2); }
+
+    h1{ margin:0; font-size: clamp(28px, 6vw, 44px); letter-spacing:.5px; text-align:center; }
+    .type{ display:inline-block; border-right:2px solid var(--accent); padding-right:4px; white-space:nowrap; overflow:hidden; }
+
+    p.lead{ margin: 10px auto 18px; text-align:center; color:var(--muted); max-width:60ch; }
+
+    .actions{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
+    button{
+      appearance:none; border:1px solid var(--glass-stroke); color:var(--text); background:#0b0f15bb;
+      padding:12px 16px; border-radius:14px; font-weight:600; cursor:pointer; transition:.2s transform, .2s filter, .2s background;
+    }
+    button:hover{ transform: translateY(-1px); filter: brightness(1.1); }
+    button:active{ transform: translateY(0); filter: brightness(0.95); }
+    .btn-accent{ background: linear-gradient(90deg,#22c55e55,#16a34a55); border-color:#16a34a77; }
+
+    .hidden{ display:none !important; }
+
+    .msg{ margin:20px auto 6px; text-align:center; font-size: clamp(16px, 2.8vw, 20px); line-height:1.6; }
+    .signature{ text-align:center; margin-top:6px; color:var(--accent-2); font-weight:600; }
+
+    .footer-tip{ margin-top:20px; text-align:center; color:var(--muted); font-size:14px; }
+
+    /* Balloons */
+    .balloon{ position: fixed; bottom:-20vh; width:26px; aspect-ratio: 2/3; border-radius: 50% 50% 45% 45%;
+      box-shadow: inset -8px -8px 14px #0003; z-index: 3; opacity:0.95; }
+    .balloon::after{ content:""; position:absolute; bottom:-10px; left:50%; width:2px; height:40px; background:#ffffff55; transform:translateX(-50%); }
+    @keyframes rise{ from{ transform: translateY(0) } to{ transform: translateY(-130vh) } }
+
+    /* Confetti Canvas */
+    #confetti{ position:fixed; inset:0; pointer-events:none; z-index:5; }
+
+    /* Fireworks Canvas */
+    #fireworks{ position:fixed; inset:0; pointer-events:none; z-index:4; }
+
+    /* Accessibility: reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition:none !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <canvas id="fireworks"></canvas>
+
+  <div class="wrap">
+    <div class="card" role="group" aria-label="Kartu Ucapan Ulang Tahun">
+      <div class="heading">
+        <span class="badge">🎂 Ucapan Spesial</span>
+      </div>
+      <h1>
+        <span aria-hidden="true">Happy Birthday</span>
+        <span id="typed" class="type" aria-label="nama penerima">, Hasya Dina</span>
+      </h1>
+      <p class="lead">Klik tombol di bawah untuk membuka hadiah kecil ini😁. Semoga harimu sehangat mentari dan tercapai semua impiannya.</p>
+
+      <div class="actions">
+        <button id="openBtn" class="btn-accent" aria-label="Buka hadiah"><a href="hadiah.html">🎁 Buka Hadiah</a></button>
+        <button id="musicBtn" aria-label="Putar atau jeda musik">▶️ Putar Musik</button>
+      </div>
+
+      <!-- Tambahkan di bawah tombol -->
+<div id="quizModal" class="modal hidden">
+  <div class="modal-content">
+    <h2>~Sebelum itu..😏~</h2>
+    <p>Tahun ini ulang tahun yang ke Berape sa?</p>
+    <input type="number" id="answer" placeholder="Isi di sini..." />
+    <button id="submitAnswer">Jawab</button>
+    <p id="errorMsg" class="error hidden">Hmm, salah dong 😉</p>
+  </div>
+</div>
+
+<style>
+  .modal{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,0.6); z-index:100; 
+  }
+  .modal.hidden{ display:none; }
+  .modal-content{
+    background: linear-gradient(135deg,#22c55e,#0ea5e9);
+    padding:24px; border-radius:16px; box-shadow:0 10px 40px #0008;
+    width:min(90%,320px); text-align:center; color:#fff;
+    animation:pop .4s ease;
+  }
+  .modal-content h2{margin-top:0;}
+  .modal-content input{
+    padding:10px; border:none; border-radius:8px; width:80%; margin:12px 0;
+    font-size:16px; text-align:center;
+  }
+  .modal-content button{
+    padding:10px 18px; border:none; border-radius:10px; font-weight:bold;
+    background:#f59e0b; cursor:pointer; color:#fff; margin-top:8px;
+    transition:.2s;
+  }
+  .modal-content button:hover{ filter:brightness(1.1); }
+  .error{color:#f43f5e; margin-top:8px;}
+  .error.hidden{display:none;}
+  @keyframes pop{
+    from{transform:scale(.8); opacity:0;}
+    to{transform:scale(1); opacity:1;}
+  }
+</style>
+
+<script>
+  const quizModal = document.getElementById('quizModal');
+  const submitAnswer = document.getElementById('submitAnswer');
+  const errorMsg = document.getElementById('errorMsg');
+
+  openBtn.addEventListener('click', ()=>{
+    quizModal.classList.remove('hidden');
+  });
+
+  submitAnswer.addEventListener('click', ()=>{
+  const val = document.getElementById('answer').value.trim();
+  if(val === "17"){
+    // simpan posisi musik sebelum pindah
+    localStorage.setItem("musicTime", bgm.currentTime);
+    localStorage.setItem("musicPlaying", !bgm.paused);
+    window.location.href = "hadiah.html";
+  } else {
+    errorMsg.classList.remove('hidden');
+  }
+});
+</script>
+
+
+      <div id="messageWrap" class="hidden" aria-live="polite">
+        <p id="message" class="msg"></p>
+        <div id="sig" class="signature hidden">— dari aku 😊</div>
+      </div>
+
+      <div class="footer-tip">coba tap tap layarnya sa😁🎉</div>
+
+      <!-- Opsional: taruh file audio bernama happy.mp3 di folder yang sama dengan HTML ini -->
+      <audio id="bgm" preload="auto">
+        <source src="lagunye/LANY - XXL.mp3" type="audio/mpeg" />
+      </audio>
+
+    </div>
+  </div>
+
+  <script>
+    // ====== CONFIG MUDAH DIEDIT ======
+    const RECIPIENT_NAME = "Hasya Dina !";          // ganti jadi nama penerima
+    const PERSONAL_MESSAGE = ``;
+    const SIGN_AS = "";          // ganti tanda tangan akhir
+
+    // ====== TYPEWRITER UNTUK NAMA ======
+    const typedEl = document.getElementById('typed');
+    const basePrefix = ", ";
+    const nameToType = RECIPIENT_NAME;
+    typedEl.textContent = basePrefix; // reset
+    let i = 0;
+    function typeNext(){
+      if(i <= nameToType.length){
+        typedEl.textContent = basePrefix + nameToType.slice(0,i);
+        i++; requestAnimationFrame(()=> setTimeout(typeNext, 180));
+      }
+    }
+    typeNext();
+
+    // ====== AUDIO ======
+    const bgm = document.getElementById('bgm');
+const musicBtn = document.getElementById('musicBtn');
+let musicReady = false;
+
+musicBtn.addEventListener('click', async ()=>{
+  if(!musicReady){ bgm.load(); musicReady = true; }
+  if(bgm.paused){
+    await bgm.play();
+    musicBtn.textContent = "⏸️ Jeda Musik";
+  } else {
+    bgm.pause();
+    musicBtn.textContent = "▶️ Putar Musik";
+  }
+});
+
+
+    // ====== CONFETTI ======
+    const confettiCanvas = document.getElementById('confetti');
+    const cctx = confettiCanvas.getContext('2d');
+    let cw, ch; function resize(){ cw = confettiCanvas.width = innerWidth; ch = confettiCanvas.height = innerHeight; fw.width=cw; fw.height=ch; }
+    const fw = document.getElementById('fireworks');
+    addEventListener('resize', resize); resize();
+
+    const COLORS = ['#22c55e','#0ea5e9','#f59e0b','#f43f5e','#a78bfa','#38bdf8'];
+    let confetti = [];
+    function spawnConfetti(x = cw/2, y = ch/2, amount = 160){
+      for(let i=0;i<amount;i++){
+        const angle = Math.random()*Math.PI*2;
+        const speed = Math.random()*6 + 3;
+        confetti.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, g: .18+Math.random()*0.2, s: 4+Math.random()*3, c: COLORS[(Math.random()*COLORS.length)|0], r: Math.random()*Math.PI, vr: (Math.random()-.5)*0.2, life: 180+Math.random()*80 });
+      }
+    }
+    function tickConfetti(){
+      cctx.clearRect(0,0,cw,ch);
+      confetti = confetti.filter(p=> (p.life-=1) > 0);
+      for(const p of confetti){ p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.r); cctx.fillStyle = p.c; cctx.fillRect(-p.s/2,-p.s/2,p.s,p.s); cctx.restore(); }
+      requestAnimationFrame(tickConfetti);
+    }
+    tickConfetti();
+
+    addEventListener('pointerdown', (e)=>{ spawnConfetti(e.clientX, e.clientY, 100); });
+
+    // ====== BALLOONS ======
+    function random(min,max){ return Math.random()*(max-min)+min; }
+    function makeBalloon(){
+      const b = document.createElement('div'); b.className='balloon';
+      const hue = Math.floor(random(0,360));
+      b.style.background = `hsl(${hue} 80% 60%)`;
+      b.style.left = `${random(0, 100)}vw`;
+      const dur = random(10,18).toFixed(2);
+      b.style.animation = `rise ${dur}s linear forwards`;
+      document.body.appendChild(b);
+      setTimeout(()=> b.remove(), dur*1000);
+    }
+    function launchBalloons(n=14){ for(let i=0;i<n;i++) setTimeout(makeBalloon, i*200); }
+
+    // ====== FIREWORKS (sederhana) ======
+    const fctx = fw.getContext('2d');
+    let sparks=[];
+    function boom(x,y){
+      for(let i=0;i<80;i++){
+        const a = Math.random()*Math.PI*2; const sp = Math.random()*4+2;
+        sparks.push({x,y,vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:120, c: COLORS[(Math.random()*COLORS.length)|0]});
+      }
+    }
+    function tickFW(){
+      fctx.clearRect(0,0,cw,ch);
+      sparks = sparks.filter(s=> (s.life-=1)>0);
+      for(const s of sparks){ s.vy+=0.02; s.x+=s.vx; s.y+=s.vy; fctx.globalAlpha = Math.max(s.life/120,0); fctx.fillStyle=s.c; fctx.fillRect(s.x,s.y,2,2); }
+      requestAnimationFrame(tickFW);
+    }
+    tickFW();
+
+    // ====== REVEAL FLOW ======
+    const openBtn = document.getElementById('openBtn');
+    const msgWrap = document.getElementById('messageWrap');
+    const msgEl = document.getElementById('message');
+    const sigEl = document.getElementById('sig');
+
+    function typeMessage(text, speed=24){
+      msgEl.textContent = '';
+      let idx=0; const chars = [...text];
+      return new Promise(resolve=>{
+        (function loop(){
+          msgEl.textContent = chars.slice(0, idx).join('');
+          idx++;
+          if(idx<=chars.length){ setTimeout(loop, speed); }
+          else resolve();
+        })();
+      });
+    }
+
+    openBtn.addEventListener('click', async ()=>{
+      launchBalloons();
+      boom(cw*0.25, ch*0.35); boom(cw*0.75, ch*0.32);
+      msgWrap.classList.remove('hidden');
+      await typeMessage(PERSONAL_MESSAGE, 30);
+      sigEl.textContent = SIGN_AS; sigEl.classList.remove('hidden');
+    });
+
+    // Quality-of-life: jika user membuka halaman, sedikit confetti sebagai sapaan
+    setTimeout(()=> spawnConfetti(cw*0.5, ch*0.2, 80), 800);
+  </script>
+</body>
+</html>
